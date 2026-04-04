@@ -269,6 +269,9 @@ FakesAssemblies/
 .ntvs_analysis.dat
 node_modules/
 
+# Rust build output
+/rust-api/target/
+
 # Visual Studio 6 build log
 *.plg
 

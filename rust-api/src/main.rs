@@ -52,37 +52,48 @@ async fn health() -> &'static str {
     "ok"
 }
 
-async fn leaderboard() -> Json<Vec<MoonEntry>> {
-    let mut data = moon_data();
+fn by_leaderboard(mut data: Vec<MoonEntry>) -> Vec<MoonEntry> {
     data.sort_by(|a, b| {
         b.gain_percent
             .partial_cmp(&a.gain_percent)
             .unwrap_or(std::cmp::Ordering::Equal)
     });
-    Json(data)
+    data
 }
 
-async fn biggest_moons() -> Json<Vec<MoonEntry>> {
-    let mut data = moon_data();
+fn by_biggest_moons(mut data: Vec<MoonEntry>) -> Vec<MoonEntry> {
     data.sort_by(|a, b| {
         (b.value_usd - b.invested_usd)
             .partial_cmp(&(a.value_usd - a.invested_usd))
             .unwrap_or(std::cmp::Ordering::Equal)
     });
-    Json(data)
+    data
+}
+
+fn by_last_moons(mut data: Vec<MoonEntry>) -> Vec<MoonEntry> {
+    data.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
+    data
+}
+
+async fn leaderboard() -> Json<Vec<MoonEntry>> {
+    Json(by_leaderboard(moon_data()))
+}
+
+async fn biggest_moons() -> Json<Vec<MoonEntry>> {
+    Json(by_biggest_moons(moon_data()))
 }
 
 async fn last_moons() -> Json<Vec<MoonEntry>> {
-    let mut data = moon_data();
-    data.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
-    Json(data)
+    Json(by_last_moons(moon_data()))
 }
 
 async fn dashboard() -> Json<MoonDashboard> {
+    let data = moon_data();
+
     Json(MoonDashboard {
-        leaderboard: leaderboard().await.0,
-        biggest_moons: biggest_moons().await.0,
-        last_moons: last_moons().await.0,
+        leaderboard: by_leaderboard(data.clone()),
+        biggest_moons: by_biggest_moons(data.clone()),
+        last_moons: by_last_moons(data),
     })
 }
 
@@ -111,12 +122,7 @@ mod tests {
     #[test]
     fn leaderboard_is_sorted_desc_by_gain() {
         let data = moon_data();
-        let mut sorted = data.clone();
-        sorted.sort_by(|a, b| {
-            b.gain_percent
-                .partial_cmp(&a.gain_percent)
-                .unwrap_or(std::cmp::Ordering::Equal)
-        });
+        let sorted = by_leaderboard(data.clone());
 
         assert!(
             sorted.windows(2).all(|w| w[0].gain_percent >= w[1].gain_percent),
